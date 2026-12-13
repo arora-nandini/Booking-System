@@ -154,3 +154,70 @@ test('should not allow users to register as admin', async () => {
 
 
 });
+
+
+
+
+
+
+describe('POST /api/auth/login', () => {
+  beforeEach(async () => {
+    // Create a user through the registration API
+    await request(app)
+      .post('/api/auth/register')
+      .send({
+        name: 'Login Test User',
+        email: 'login@example.com',
+        password: 'Password123'
+      });
+  });
+
+  test('should login with valid credentials and return a JWT', async () => {
+    const response = await request(app)
+      .post('/api/auth/login')
+      .send({
+        email: 'login@example.com',
+        password: 'Password123'
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.token).toBeDefined();
+    expect(typeof response.body.token).toBe('string');
+  });
+
+  test('should reject an incorrect password', async () => {
+    const response = await request(app)
+      .post('/api/auth/login')
+      .send({
+        email: 'login@example.com',
+        password: 'WrongPassword123'
+      });
+
+    expect(response.status).toBe(401);
+    expect(response.body.success).toBe(false);
+  });
+
+  test('should reject an unregistered email', async () => {
+    const response = await request(app)
+      .post('/api/auth/login')
+      .send({
+        email: 'unknown@example.com',
+        password: 'Password123'
+      });
+
+    expect(response.status).toBe(401);
+    expect(response.body.success).toBe(false);
+  });
+
+  test('should reject missing login credentials', async () => {
+    const response = await request(app)
+      .post('/api/auth/login')
+      .send({
+        email: 'login@example.com'
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body.success).toBe(false);
+  });
+});
