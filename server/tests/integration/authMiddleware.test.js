@@ -3,7 +3,9 @@ import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { authenticateToken, authorizeAdmin } from '../../src/middleware/authMiddleware.js';
 
-process.env.JWT_SECRET = 'test-secret-for-integration-tests';
+import { jest } from '@jest/globals';
+import dotenv from 'dotenv';
+dotenv.config();
 
 const app = express();
 

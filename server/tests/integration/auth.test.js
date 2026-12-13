@@ -4,6 +4,9 @@ import request from 'supertest';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import app from '../../src/app.js';
 import { jest } from '@jest/globals';
+import dotenv from 'dotenv';
+dotenv.config();
+
 
 let mongoServer;
 jest.setTimeout(30000);
