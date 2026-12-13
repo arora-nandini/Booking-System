@@ -90,4 +90,67 @@ describe('POST /api/auth/register', () => {
 
     expect(response.status).toBe(400);
   });
+
+test('should store a hashed password instead of plain text', async () => {
+  const response = await request(app)
+    .post('/api/auth/register')
+    .send({
+      name: 'Security User',
+      email: 'security@example.com',
+      password: 'Password123'
+    });
+
+  const User = (await import('../../src/models/User.js')).default;
+  const savedUser = await User.findOne({
+    email: 'security@example.com'
+  }).select('+password');
+
+  expect(response.status).toBe(201);
+  expect(savedUser.password).not.toBe('Password123');
+  expect(savedUser.password).toMatch(/^\$2[aby]\$/);
+});
+
+test('should normalize email addresses to lowercase', async () => {
+  const response = await request(app)
+    .post('/api/auth/register')
+    .send({
+      name: 'Email User',
+      email: 'TEST@EXAMPLE.COM',
+      password: 'Password123'
+    });
+
+  expect(response.status).toBe(201);
+  expect(response.body.user.email).toBe('test@example.com');
+});
+
+test('should assign user role by default', async () => {
+  const response = await request(app)
+    .post('/api/auth/register')
+    .send({
+      name: 'Normal User',
+      email: 'normal@example.com',
+      password: 'Password123'
+    });
+
+  expect(response.status).toBe(201);
+  expect(response.body.user.role).toBe('user');
+});
+
+test('should not allow users to register as admin', async () => {
+  const response = await request(app)
+    .post('/api/auth/register')
+    .send({
+      name: 'Admin Attempt',
+      email: 'attempt@example.com',
+      password: 'Password123',
+      role: 'admin'
+    });
+
+  expect(response.status).toBe(201);
+  expect(response.body.user.role).toBe('user');
+});
+
+
+
+
 });
