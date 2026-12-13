@@ -44,7 +44,7 @@ const Login = () => {
       <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-2xl">
         <div className="mb-8 text-center">
           <h1 className="text-3xl font-bold tracking-tight">
-            Event<span className="text-indigo-400">ly</span>
+            Book My <span className="text-indigo-400">Event</span>
           </h1>
           <p className="mt-2 text-sm text-slate-400">
             Welcome back. Sign in to continue.

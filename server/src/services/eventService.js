@@ -2,25 +2,61 @@
 import mongoose from 'mongoose';
 import Event from '../models/Event.js';
 
+// Reusable error helper
+const createError = (message, statusCode) => {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+};
+
+// Validate event date
+const validateFutureDate = (date) => {
+  const eventDate = new Date(date);
+
+  if (
+    !date ||
+    Number.isNaN(eventDate.getTime()) ||
+    eventDate <= new Date()
+  ) {
+    throw createError(
+      'Event date and time must be in the future.',
+      400
+    );
+  }
+};
+
+// Create event
 const createEvent = async (eventData) => {
+  validateFutureDate(eventData.date);
+
   return Event.create(eventData);
 };
 
+// Get upcoming events
 const getUpcomingEvents = async () => {
-  return Event.find({ date: { $gt: new Date() } }).sort({ date: 1 });
+  return Event.find({
+    date: { $gt: new Date() }
+  }).sort({ date: 1 });
 };
 
+// Search events
 const searchEvents = async (filters) => {
   const query = {
     date: { $gt: new Date() }
   };
 
   if (filters.name) {
-    query.name = { $regex: filters.name, $options: 'i' };
+    query.name = {
+      $regex: filters.name,
+      $options: 'i'
+    };
   }
 
   if (filters.venue) {
-    query.venue = { $regex: filters.venue, $options: 'i' };
+    query.venue = {
+      $regex: filters.venue,
+      $options: 'i'
+    };
   }
 
   if (filters.category) {
@@ -41,7 +77,10 @@ const searchEvents = async (filters) => {
     }
   }
 
-  if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
+  if (
+    filters.minPrice !== undefined ||
+    filters.maxPrice !== undefined
+  ) {
     query.ticketPrice = {};
 
     if (filters.minPrice !== undefined) {
@@ -56,41 +95,52 @@ const searchEvents = async (filters) => {
   return Event.find(query).sort({ date: 1 });
 };
 
+// Update event
 const updateEvent = async (eventId, updates) => {
   if (!mongoose.isValidObjectId(eventId)) {
-    const error = new Error('Invalid event ID');
-    error.statusCode = 400;
-    throw error;
+    throw createError('Invalid event ID', 400);
+  }
+
+  // Validate the new date if supplied
+  if (updates.date !== undefined) {
+    validateFutureDate(updates.date);
+  } else {
+    // Prevent updating an already-started event
+    const existingEvent = await Event.findById(eventId);
+
+    if (!existingEvent) {
+      throw createError('Event not found', 404);
+    }
+
+    validateFutureDate(existingEvent.date);
   }
 
   const event = await Event.findByIdAndUpdate(
     eventId,
     updates,
-    { new: true, runValidators: true }
+    {
+      new: true,
+      runValidators: true
+    }
   );
 
   if (!event) {
-    const error = new Error('Event not found');
-    error.statusCode = 404;
-    throw error;
+    throw createError('Event not found', 404);
   }
 
   return event;
 };
 
+// Delete event
 const deleteEvent = async (eventId) => {
   if (!mongoose.isValidObjectId(eventId)) {
-    const error = new Error('Invalid event ID');
-    error.statusCode = 400;
-    throw error;
+    throw createError('Invalid event ID', 400);
   }
 
   const event = await Event.findByIdAndDelete(eventId);
 
   if (!event) {
-    const error = new Error('Event not found');
-    error.statusCode = 404;
-    throw error;
+    throw createError('Event not found', 404);
   }
 
   return event;
